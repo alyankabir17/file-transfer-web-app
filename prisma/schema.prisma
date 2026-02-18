@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  transfers    Transfer[]
+
+  @@map("users")
+}
+
+model Transfer {
+  id            String   @id @default(uuid()) @db.Uuid
+  accessToken   String   @unique @map("access_token")
+  userId        String?  @map("user_id") @db.Uuid
+  isGuest       Boolean  @default(true) @map("is_guest")
+  passwordHash  String?  @map("password_hash")
+  maxDownloads  Int      @default(3) @map("max_downloads")
+  downloadCount Int      @default(0) @map("download_count")
+  expiresAt     DateTime @map("expires_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files File[]
+
+  @@map("transfers")
+}
+
+model File {
+  id         String   @id @default(uuid()) @db.Uuid
+  transferId String   @map("transfer_id") @db.Uuid
+  fileName   String   @map("file_name")
+  fileSize   BigInt   @map("file_size")
+  mimeType   String?  @map("mime_type")
+  storageKey String   @map("storage_key")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  transfer Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@map("files")
+}
